@@ -568,7 +568,10 @@ function ResultScreen({
   onReset: () => void;
 }) {
   const [zoom, setZoom] = useState(1);
-  const [selected, setSelected] = useState<Detection | null>(null);
+  const [selected, setSelected] = useState<Detection | null>(
+    result.detections.length > 0 ? result.detections[0] : null
+  );
+  const [viewMode, setViewMode] = useState<"yolo" | "interactive">("interactive");
 
   // Warna per kelas — index-based, dijamin tidak ada yang sama
   const classColorMap = buildClassColorMap(result.detections);
@@ -640,17 +643,94 @@ function ResultScreen({
               {result.timestamp} · ID: {result.analysis_id}
             </p>
           </div>
+        </motion.div>
+
+        {/* Stat Cards Row */}
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.05 }}
+          className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6"
+        >
+          {/* Card 1: Total Detections */}
           <div
-            className="flex items-center gap-2 px-4 py-2 rounded-2xl"
-            style={{ background: cfg.bg, border: `1.5px solid ${cfg.color}30` }}
+            className="p-4 rounded-3xl flex items-center gap-4 shadow-sm"
+            style={{ background: "#fff", border: "1.5px solid rgba(59,158,218,0.12)" }}
           >
-            <div className="w-2.5 h-2.5 rounded-full" style={{ background: cfg.color }} />
-            <span
-              className="text-sm font-bold"
-              style={{ fontFamily: "Nunito, sans-serif", color: cfg.text }}
+            <div
+              className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0"
+              style={{ background: "rgba(59, 158, 218, 0.1)" }}
             >
-              Kondisi {cfg.label}
-            </span>
+              <ToothIcon size={22} color="#3b9eda" />
+            </div>
+            <div>
+              <p
+                style={{ fontFamily: "Inter, sans-serif", fontSize: "11px", color: "#7a90a4", textTransform: "uppercase", fontWeight: 600, letterSpacing: "0.05em", margin: 0 }}
+              >
+                Jumlah Deteksi
+              </p>
+              <p
+                style={{ fontFamily: "Nunito, sans-serif", fontSize: "18px", fontWeight: 800, color: "#1e2d3d", margin: 0 }}
+              >
+                {result.detections.length} Temuan
+              </p>
+            </div>
+          </div>
+
+          {/* Card 2: Average Confidence */}
+          <div
+            className="p-4 rounded-3xl flex items-center gap-4 shadow-sm"
+            style={{ background: "#fff", border: "1.5px solid rgba(59,158,218,0.12)" }}
+          >
+            <div
+              className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0"
+              style={{ background: "rgba(77, 197, 168, 0.1)" }}
+            >
+              <CheckCircle2 size={22} color="#4dc5a8" />
+            </div>
+            <div>
+              <p
+                style={{ fontFamily: "Inter, sans-serif", fontSize: "11px", color: "#7a90a4", textTransform: "uppercase", fontWeight: 600, letterSpacing: "0.05em", margin: 0 }}
+              >
+                Rata-rata Keyakinan
+              </p>
+              <p
+                style={{ fontFamily: "Nunito, sans-serif", fontSize: "18px", fontWeight: 800, color: "#1e2d3d", margin: 0 }}
+              >
+                {result.detections.length > 0
+                  ? (
+                      (result.detections.reduce((sum, d) => sum + d.confidence, 0) /
+                        result.detections.length) *
+                      100
+                    ).toFixed(1) + "%"
+                  : "0%"}
+              </p>
+            </div>
+          </div>
+
+          {/* Card 3: Severity status */}
+          <div
+            className="p-4 rounded-3xl flex items-center gap-4 shadow-sm"
+            style={{ background: "#fff", border: "1.5px solid rgba(59,158,218,0.12)" }}
+          >
+            <div
+              className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0"
+              style={{ background: cfg.bg }}
+            >
+              <AlertTriangle size={22} color={cfg.color} />
+            </div>
+            <div>
+              <p
+                style={{ fontFamily: "Inter, sans-serif", fontSize: "11px", color: "#7a90a4", textTransform: "uppercase", fontWeight: 600, letterSpacing: "0.05em", margin: 0 }}
+              >
+                Tingkat Keparahan
+              </p>
+              <p
+                style={{ fontFamily: "Nunito, sans-serif", fontSize: "18px", fontWeight: 800, color: cfg.text, margin: 0 }}
+              >
+                {overallSev === "normal" ? "Normal" : `Kondisi ${cfg.label}`}
+              </p>
+            </div>
           </div>
         </motion.div>
 
@@ -671,12 +751,28 @@ function ResultScreen({
                 className="flex items-center justify-between px-4 py-3"
                 style={{ borderBottom: "1px solid rgba(59,158,218,0.10)" }}
               >
-                <span
-                  className="text-xs font-semibold"
-                  style={{ fontFamily: "Inter, sans-serif", color: "#7a90a4", textTransform: "uppercase", letterSpacing: "0.08em" }}
-                >
-                  Gambar Anotasi
-                </span>
+                <div className="flex bg-[#eef2f6] p-0.5 rounded-xl text-[11px] font-bold">
+                  <button
+                    onClick={() => setViewMode("yolo")}
+                    className={`px-3 py-1.5 rounded-lg transition-all ${
+                      viewMode === "yolo"
+                        ? "bg-white text-[#3b9eda] shadow-sm"
+                        : "text-[#7a90a4] hover:text-[#3b9eda]"
+                    }`}
+                  >
+                    Anotasi YOLO
+                  </button>
+                  <button
+                    onClick={() => setViewMode("interactive")}
+                    className={`px-3 py-1.5 rounded-lg transition-all ${
+                      viewMode === "interactive"
+                        ? "bg-white text-[#3b9eda] shadow-sm"
+                        : "text-[#7a90a4] hover:text-[#3b9eda]"
+                    }`}
+                  >
+                    Interaktif
+                  </button>
+                </div>
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
@@ -700,8 +796,10 @@ function ResultScreen({
                   </button>
                   <div className="w-px h-4 mx-1" style={{ background: "#e2eaf0" }} />
                   <a
-                    href={originalImage}
-                    download="dental-check-result.jpg"
+                    href={viewMode === "yolo" ? result.image_url : originalImage}
+                    download={viewMode === "yolo" ? "dental-check-yolo.jpg" : "dental-check-original.jpg"}
+                    target="_blank"
+                    rel="noreferrer"
                     className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors hover:bg-slate-50"
                     style={{ color: "#7a90a4" }}
                   >
@@ -716,101 +814,107 @@ function ResultScreen({
                   className="relative inline-block min-w-full"
                   style={{ transform: `scale(${zoom})`, transformOrigin: "top left", transition: "transform 0.2s" }}
                 >
-                  {/* Gambar asli — tanpa anotasi OpenCV dari backend */}
-                  <img src={originalImage} alt="Scan gigi" className="block w-full" />
+                  {viewMode === "yolo" ? (
+                    <img src={result.image_url} alt="Scan gigi Anotasi YOLO" className="block w-full" />
+                  ) : (
+                    <>
+                      {/* Gambar asli — tanpa anotasi OpenCV dari backend */}
+                      <img src={originalImage} alt="Scan gigi Asli" className="block w-full" />
 
-                  {/* Overlay bbox bergaya seperti referensi */}
-                  {result.detections.map((d, i) => {
-                    if (!d.bbox) return null;
-                    const color = getClassColor(d.label);
-                    const isActive = selected === d;
-                    return (
-                      <div
-                        key={i}
-                        onClick={() => setSelected(d === selected ? null : d)}
-                        className="absolute cursor-pointer"
-                        style={{
-                          left: `${d.bbox.x}%`,
-                          top: `${d.bbox.y}%`,
-                          width: `${d.bbox.w}%`,
-                          height: `${d.bbox.h}%`,
-                        }}
-                      >
-                        {/* Border rounded dengan shadow */}
-                        <div
-                          style={{
-                            position: "absolute",
-                            inset: 0,
-                            borderRadius: "10px",
-                            border: `2.5px solid ${color}`,
-                            background: isActive ? color + "28" : color + "15",
-                            boxShadow: `0 0 0 1px ${color}55, inset 0 0 0 1px ${color}22`,
-                            transition: "all 0.18s ease",
-                          }}
-                        />
-
-                        {/* Label pill di pojok kiri atas */}
-                        <div
-                          style={{
-                            position: "absolute",
-                            top: "-1px",
-                            left: "-1px",
-                            transform: "translateY(-100%)",
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "4px",
-                            background: color,
-                            color: "#fff",
-                            padding: "2px 8px 2px 6px",
-                            borderRadius: "6px 6px 6px 0px",
-                            fontFamily: "Nunito, sans-serif",
-                            fontSize: "11px",
-                            fontWeight: 700,
-                            whiteSpace: "nowrap",
-                            letterSpacing: "0.01em",
-                            boxShadow: `0 2px 8px ${color}55`,
-                          }}
-                        >
-                          {/* Dot indikator */}
-                          <span
-                            style={{
-                              display: "inline-block",
-                              width: "6px",
-                              height: "6px",
-                              borderRadius: "50%",
-                              background: "rgba(255,255,255,0.85)",
-                              flexShrink: 0,
-                            }}
-                          />
-                          {d.label}
-                        </div>
-
-                        {/* Confidence bar tipis di bagian bawah dalam box */}
-                        <div
-                          style={{
-                            position: "absolute",
-                            bottom: "5px",
-                            left: "6px",
-                            right: "6px",
-                            height: "3px",
-                            borderRadius: "999px",
-                            background: "rgba(255,255,255,0.25)",
-                            overflow: "hidden",
-                          }}
-                        >
+                      {/* Overlay bbox bergaya seperti referensi */}
+                      {result.detections.map((d, i) => {
+                        if (!d.bbox) return null;
+                        const color = getClassColor(d.label);
+                        const isActive = selected === d;
+                        return (
                           <div
+                            key={i}
+                            onClick={() => setSelected(d === selected ? null : d)}
+                            className="absolute cursor-pointer"
                             style={{
-                              height: "100%",
-                              width: `${d.confidence * 100}%`,
-                              borderRadius: "999px",
-                              background: "#fff",
-                              opacity: 0.9,
+                              left: `${d.bbox.x}%`,
+                              top: `${d.bbox.y}%`,
+                              width: `${d.bbox.w}%`,
+                              height: `${d.bbox.h}%`,
                             }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
+                          >
+                            {/* Border rounded dengan shadow */}
+                            <div
+                              style={{
+                                position: "absolute",
+                                inset: 0,
+                                borderRadius: "10px",
+                                border: `2.5px solid ${color}`,
+                                background: isActive ? color + "28" : color + "15",
+                                boxShadow: `0 0 0 1px ${color}55, inset 0 0 0 1px ${color}22`,
+                                transition: "all 0.18s ease",
+                              }}
+                            />
+
+                            {/* Label pill di pojok kiri atas */}
+                            <div
+                              style={{
+                                position: "absolute",
+                                top: "-1px",
+                                left: "-1px",
+                                transform: "translateY(-100%)",
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "4px",
+                                background: color,
+                                color: "#fff",
+                                padding: "2px 8px 2px 6px",
+                                borderRadius: "6px 6px 6px 0px",
+                                fontFamily: "Nunito, sans-serif",
+                                fontSize: "11px",
+                                fontWeight: 700,
+                                whiteSpace: "nowrap",
+                                letterSpacing: "0.01em",
+                                boxShadow: `0 2px 8px ${color}55`,
+                              }}
+                            >
+                              {/* Dot indikator */}
+                              <span
+                                style={{
+                                  display: "inline-block",
+                                  width: "6px",
+                                  height: "6px",
+                                  borderRadius: "50%",
+                                  background: "rgba(255,255,255,0.85)",
+                                  flexShrink: 0,
+                                }}
+                              />
+                              {d.label}
+                            </div>
+
+                            {/* Confidence bar tipis di bagian bawah dalam box */}
+                            <div
+                              style={{
+                                position: "absolute",
+                                bottom: "5px",
+                                left: "6px",
+                                right: "6px",
+                                height: "3px",
+                                borderRadius: "999px",
+                                background: "rgba(255,255,255,0.25)",
+                                overflow: "hidden",
+                              }}
+                            >
+                              <div
+                                style={{
+                                  height: "100%",
+                                  width: `${d.confidence * 100}%`,
+                                  borderRadius: "999px",
+                                  background: "#fff",
+                                  opacity: 0.9,
+                                }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -877,16 +981,34 @@ function ResultScreen({
 
               {/* summary */}
               <div
-                className="px-4 py-3"
-                style={{ borderTop: "1px solid rgba(59,158,218,0.10)" }}
+                className="px-5 py-4"
+                style={{
+                  borderTop: "1px solid rgba(59,158,218,0.10)",
+                  background: "linear-gradient(90deg, #f5fafd, #fbfdfc)",
+                }}
               >
-                <p
-                  className="text-xs leading-relaxed"
-                  style={{ fontFamily: "Inter, sans-serif", color: "#7a90a4" }}
-                >
-                  <span style={{ color: "#1e2d3d", fontWeight: 600 }}>Ringkasan: </span>
-                  {result.summary}
-                </p>
+                <div className="flex gap-2.5">
+                  <div
+                    className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
+                    style={{ background: "rgba(59, 158, 218, 0.08)" }}
+                  >
+                    <Info className="w-3.5 h-3.5" style={{ color: "#3b9eda" }} />
+                  </div>
+                  <div>
+                    <p
+                      className="text-xs font-bold mb-0.5"
+                      style={{ fontFamily: "Nunito, sans-serif", color: "#1e2d3d", margin: 0 }}
+                    >
+                      Kesimpulan Analisis
+                    </p>
+                    <p
+                      className="text-xs leading-relaxed"
+                      style={{ fontFamily: "Inter, sans-serif", color: "#607283", margin: 0 }}
+                    >
+                      {result.summary}
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
           </motion.div>
@@ -919,71 +1041,96 @@ function ResultScreen({
                 className="overflow-y-auto"
                 style={{ maxHeight: "300px", scrollbarWidth: "thin", scrollbarColor: "#c8dff0 transparent" }}
               >
-                {result.detections.map((d, i) => {
-                  const c    = SEVERITY_CONFIG[d.severity];
-                  const cls  = getClassColor(d.label);
-                  const isActive = selected === d;
-                  return (
-                    <motion.button
-                      key={i}
-                      initial={{ opacity: 0, x: 10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.1 + i * 0.06 }}
-                      onClick={() => setSelected(d === selected ? null : d)}
-                      className="w-full text-left px-4 py-3 transition-colors"
-                      style={{
-                        background: isActive ? cls + "14" : "transparent",
-                        borderLeft: isActive ? `3px solid ${cls}` : "3px solid transparent",
-                        borderBottom: i < result.detections.length - 1 ? "1px solid rgba(59,158,218,0.08)" : "none",
-                      }}
+                {result.detections.length === 0 ? (
+                  <div className="py-12 px-4 text-center flex flex-col items-center justify-center gap-3">
+                    <div
+                      className="w-12 h-12 rounded-full flex items-center justify-center animate-pulse"
+                      style={{ background: "#edfaf6" }}
                     >
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-2">
-                          {/* Dot warna per kelas */}
-                          <div
-                            className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                            style={{ background: cls, boxShadow: `0 0 0 2px ${cls}30` }}
-                          />
+                      <CheckCircle2 className="w-6 h-6" style={{ color: "#4dc5a8" }} />
+                    </div>
+                    <div>
+                      <p
+                        className="font-bold text-sm"
+                        style={{ fontFamily: "Nunito, sans-serif", color: "#1e2d3d", margin: "0 0 4px 0" }}
+                      >
+                        Tidak Ada Temuan
+                      </p>
+                      <p
+                        className="text-xs max-w-[220px] mx-auto"
+                        style={{ fontFamily: "Inter, sans-serif", color: "#7a90a4", margin: 0, lineHeight: 1.5 }}
+                      >
+                        Gigi Anda tampak sehat! Tetap jaga kebersihan mulut Anda.
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  result.detections.map((d, i) => {
+                    const c    = SEVERITY_CONFIG[d.severity];
+                    const cls  = getClassColor(d.label);
+                    const isActive = selected === d;
+                    return (
+                      <motion.button
+                        key={i}
+                        initial={{ opacity: 0, x: 10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: 0.1 + i * 0.06 }}
+                        onClick={() => setSelected(d === selected ? null : d)}
+                        className="w-full text-left px-4 py-3 transition-colors"
+                        style={{
+                          background: isActive ? cls + "14" : "transparent",
+                          borderLeft: isActive ? `3px solid ${cls}` : "3px solid transparent",
+                          borderBottom: i < result.detections.length - 1 ? "1px solid rgba(59,158,218,0.08)" : "none",
+                        }}
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-2">
+                            {/* Dot warna per kelas */}
+                            <div
+                              className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                              style={{ background: cls, boxShadow: `0 0 0 2px ${cls}30` }}
+                            />
+                            <span
+                              className="text-sm font-bold"
+                              style={{ fontFamily: "Nunito, sans-serif", color: "#1e2d3d" }}
+                            >
+                              {d.label}
+                            </span>
+                          </div>
+                          {/* Badge severity tetap untuk konteks medis */}
                           <span
-                            className="text-sm font-bold"
-                            style={{ fontFamily: "Nunito, sans-serif", color: "#1e2d3d" }}
+                            className="text-xs px-2 py-0.5 rounded-full font-semibold"
+                            style={{
+                              background: c.bg,
+                              color: c.text,
+                              fontFamily: "Inter, sans-serif",
+                            }}
                           >
-                            {d.label}
+                            {c.label}
                           </span>
                         </div>
-                        {/* Badge severity tetap untuk konteks medis */}
-                        <span
-                          className="text-xs px-2 py-0.5 rounded-full font-semibold"
-                          style={{
-                            background: c.bg,
-                            color: c.text,
-                            fontFamily: "Inter, sans-serif",
-                          }}
-                        >
-                          {c.label}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 pl-4">
-                        <div
-                          className="flex-1 h-1.5 rounded-full overflow-hidden"
-                          style={{ background: "#eef2f6" }}
-                        >
-                          {/* Bar confidence pakai warna kelas */}
+                        <div className="flex items-center gap-2 pl-4">
                           <div
-                            className="h-full rounded-full"
-                            style={{ width: `${d.confidence * 100}%`, background: cls }}
-                          />
+                            className="flex-1 h-1.5 rounded-full overflow-hidden"
+                            style={{ background: "#eef2f6" }}
+                          >
+                            {/* Bar confidence pakai warna kelas */}
+                            <div
+                              className="h-full rounded-full"
+                              style={{ width: `${d.confidence * 100}%`, background: cls }}
+                            />
+                          </div>
+                          <span
+                            className="text-xs flex-shrink-0"
+                            style={{ fontFamily: "Inter, sans-serif", color: "#7a90a4" }}
+                          >
+                            {(d.confidence * 100).toFixed(0)}%
+                          </span>
                         </div>
-                        <span
-                          className="text-xs flex-shrink-0"
-                          style={{ fontFamily: "Inter, sans-serif", color: "#7a90a4" }}
-                        >
-                          {(d.confidence * 100).toFixed(0)}%
-                        </span>
-                      </div>
-                    </motion.button>
-                  );
-                })}
+                      </motion.button>
+                    );
+                  })
+                )}
               </div>
               {/* fade hint — hanya muncul saat ada lebih dari 3 item */}
               {result.detections.length > 3 && (
@@ -1106,6 +1253,18 @@ function ToothIcon({ size = 24, color = "currentColor" }: { size?: number; color
 /* API CALL                                                 */
 /* ──────────────────────────────────────────────────────── */
 
+/**
+ * Base URL backend FastAPI.
+ * WAJIB di-set lewat environment variable VITE_API_URL saat build/deploy,
+ * contoh (di Vercel → Project Settings → Environment Variables):
+ *   VITE_API_URL = https://web-production-c5c7d.up.railway.app
+ *
+ * Kalau tidak di-set, fallback ke "" (path relatif) — hanya akan berhasil
+ * kalau frontend & backend memang di-serve dari origin yang sama (mis. lewat
+ * reverse proxy / rewrite di vercel.json).
+ */
+const API_BASE_URL = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
+
 /** Dapatkan dimensi asli gambar dari File */
 function getImageDimensions(file: File): Promise<{ w: number; h: number }> {
   return new Promise((resolve) => {
@@ -1137,7 +1296,17 @@ async function analyzeImage(file: File): Promise<AnalysisResult> {
   formData.append("file", file);
 
   try {
-    const res = await fetch("/api/predict", { method: "POST", body: formData });
+    if (!API_BASE_URL) {
+      console.warn(
+        "[analyzeImage] VITE_API_URL belum di-set. " +
+        "Tambahkan environment variable VITE_API_URL yang menunjuk ke backend Railway kamu, lalu redeploy."
+      );
+    }
+
+    const res = await fetch(`${API_BASE_URL}/predict`, {
+      method: "POST",
+      body: formData,
+    });
     if (!res.ok) throw new Error(`Backend error: ${res.status}`);
 
     const data = await res.json();
@@ -1194,11 +1363,11 @@ async function analyzeImage(file: File): Promise<AnalysisResult> {
       analysis_id: "DEMO-" + Math.random().toString(36).slice(2, 8).toUpperCase(),
       timestamp: new Date().toLocaleString("id-ID"),
       summary:
-        "⚠️ Mode Demo — Backend tidak terhubung. Jalankan FastAPI terlebih dahulu.\n" +
+        "⚠️ Mode Demo — Backend tidak terhubung. Cek VITE_API_URL & pastikan backend berjalan.\n" +
         "Ditemukan indikasi karies pada gigi molar kedua kanan bawah dan karang gigi tipis.",
       recommendation:
-        "Pastikan backend berjalan: cd backend && uvicorn app:app --reload\n" +
-        "Lalu coba unggah gambar kembali.",
+        "Pastikan VITE_API_URL di Vercel menunjuk ke backend Railway kamu (tanpa trailing slash), " +
+        "lalu redeploy frontend. Pastikan juga backend FastAPI mengizinkan CORS dari domain Vercel kamu.",
       detections: [
         {
           label: "Karies Gigi (Demo)",
